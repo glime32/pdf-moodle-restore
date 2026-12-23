@@ -3,6 +3,9 @@
 // la session Moodle est perdue, ouvre la connexion CAS, attend la connexion,
 // revient sur ton onglet et recharge les PDF sur place.
 
+importScripts("journal.js");
+journal.ouvrir("pdf-fix");
+
 const PREFIX = "chrome-extension://oemmndcbldboiebfnladdacbdfmadadm/";
 const MOODLE = "https://moodle.umontpellier.fr/";
 // tout droit sur la page CAS : 1 redirection au lieu de 4 en passant par Moodle
@@ -13,7 +16,9 @@ const S = chrome.storage.session;
 const DUREE_MAX = 120000; // abandon apres 2 min
 
 let lance = false;
+let depart = 0;
 let fini = false;
+let dernier = {}; // reponse du dernier essai, pour le journal
 
 const pause = ms => new Promise(r => setTimeout(r, ms));
 const urlDe = t => t.url || t.pendingUrl || "";
@@ -37,13 +42,16 @@ async function sansCopie(tabs) {
 // Moodle renvoie le PDF ? => connecte. On coupe des les en-tetes (rapide).
 async function connecte(url, ms) {
   const c = new AbortController();
+  const debut = Date.now();
   const timer = setTimeout(() => c.abort(), ms);
   try {
     const r = await fetch(url, { credentials: "include", cache: "no-store", signal: c.signal });
     const ok = r.ok && (r.headers.get("content-type") || "").includes("pdf");
     c.abort();
+    dernier = { statut: r.status, pdf: ok, ms: Date.now() - debut };
     return ok;
   } catch (e) {
+    dernier = { statut: e.name === "AbortError" ? "trop long" : "pas de reseau", pdf: false, ms: Date.now() - debut };
     return false;
   } finally {
     clearTimeout(timer);
@@ -61,8 +69,10 @@ async function sansOnglet(test) {
         pause(30000).then(() => null)
       ]);
     } catch (e) {
+      journal.alerte("nouvel_onglet_absent", { essai });
       return false;
     }
+    journal.noter("sans_onglet", { essai, ok: !!(r && r.ok), etat: r ? r.etat : "pas de reponse" });
     if (r && r.ok) return connecte(test, 4000);
     if (!r || r.etat !== "injoignable") return false;
     await pause(3000);
@@ -80,9 +90,13 @@ async function finir() {
   chrome.alarms.clear("check");
   if (retour) chrome.tabs.update(retour, { active: true }).catch(() => {});
   if (loginTab) chrome.tabs.remove(loginTab).catch(() => {});
+  let recharges = 0, endormis = 0;
   for (const t of await sansCopie(await pdfsMoodle())) {
-    if (!t.discarded && t.status !== "unloaded") chrome.tabs.reload(t.id).catch(() => {});
+    if (t.discarded || t.status === "unloaded") { endormis++; continue; }
+    recharges++;
+    chrome.tabs.reload(t.id).catch(e => journal.erreur("recharge_ratee", { e }));
   }
+  journal.noter("fini", { recharges, endormis, onglet_cas: !!loginTab, ms: depart ? Date.now() - depart : null });
 }
 
 async function verifier() {
@@ -103,30 +117,42 @@ async function boucle(test) {
     if (await connecte(test, 3000)) return finir();
     tour++;
     if (tour % 6 === 0) {
+      journal.noter("attente", { tour, ...dernier });
       const { loginTab } = await S.get("loginTab");
       if (!loginTab) continue;
       const tab = await chrome.tabs.get(loginTab).catch(() => null);
-      if (!tab) return; // onglet CAS ferme a la main : on arrete
-      if (!urlDe(tab).includes("umontpellier.fr")) chrome.tabs.update(loginTab, { url: LOGIN });
+      if (!tab) return journal.noter("abandon", { cause: "onglet CAS ferme a la main", tour }); // onglet CAS ferme a la main : on arrete
+      if (!urlDe(tab).includes("umontpellier.fr")) {
+        journal.alerte("page_erreur", { tour });
+        chrome.tabs.update(loginTab, { url: LOGIN });
+      }
     }
   }
+  if (!fini) journal.erreur("abandon", { cause: "2 min sans connexion", tour, ...dernier });
 }
 
 async function demarrer() {
   if (lance) return;
-  const tabs = await sansCopie(await pdfsMoodle());
-  if (!tabs.length || lance) return;
+  const tous = await pdfsMoodle();
+  const tabs = await sansCopie(tous);
+  if (lance) return;
+  if (!tabs.length) return journal.noter("rien_a_faire", { pdfs: tous.length, copies: tous.length });
   lance = true;
+  depart = Date.now();
+  journal.noter("depart", { pdfs: tous.length, copies: tous.length - tabs.length });
 
   const test = urlDe(tabs[0]).slice(PREFIX.length);
   await S.set({ test, deja: false });
-  if (await connecte(test, 2500)) return finir();
+  const deja = await connecte(test, 2500);
+  journal.noter("session_moodle", { ouverte: deja, ...dernier });
+  if (deja) return finir();
   if (await sansOnglet(test)) return finir();
 
   // retient ton onglet actuel pour y revenir apres
   const [actif] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
   // onglet CAS au premier plan : Bitwarden ne remplit bien que l onglet visible
   const tab = await chrome.tabs.create({ url: LOGIN, active: true });
+  journal.noter("onglet_cas", { cause: "connexion sans onglet pas possible" });
   await S.set({ loginTab: tab.id, retour: actif ? actif.id : null });
   chrome.alarms.create("check", { periodInMinutes: 0.5 }); // filet de securite
   boucle(test);

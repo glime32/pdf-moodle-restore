@@ -3,7 +3,7 @@
 (() => {
   // anti-boucle : 1 essai max par 30 s (mauvais mot de passe => pas de spam)
   const now = Date.now();
-  if (now - (+sessionStorage.getItem("autoLogin") || 0) < 30000) return;
+  if (now - (+sessionStorage.getItem("autoLogin") || 0) < 30000) return journal.noter("pas_d_essai", { cause: "dernier essai il y a moins de 30 s" });
 
   const surMoodle = location.hostname === "moodle.umontpellier.fr";
   if (surMoodle && !location.pathname.startsWith("/login/")) return;
@@ -17,6 +17,7 @@
       if (!b) return false;
       sessionStorage.setItem("autoLogin", now);
       b.click();
+      journal.noter("bouton_cas", { ms: Date.now() - now });
       return true;
     }
     const mdp = document.querySelector("input[type=password]");
@@ -24,6 +25,8 @@
     sessionStorage.setItem("autoLogin", now);
     const b = [...mdp.form.querySelectorAll("button, input[type=submit]")]
       .find(el => texte(el).includes("connecter")) || mdp.form.querySelector("[type=submit]");
+    journal.noter("connexion_envoyee", { bouton: !!b, ms: Date.now() - now });
+    journal.vider();
     b ? b.click() : mdp.form.requestSubmit();
     return true;
   }

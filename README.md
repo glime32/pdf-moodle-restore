@@ -40,6 +40,10 @@ Then, **the first time only**: `chrome://extensions` → Developer mode → *Loa
 systemctl --user status pdf-moodle-restore-maj.timer
 ```
 
+## Log
+
+The extension keeps a small local log (session already open or not, CAS tab opened, time taken, errors) to help track down a failed login. No address, login or page title is written, and nothing leaves the browser. If a native host named `com.glime.journaux` is installed, the lines go to a file on disk instead of the extension storage; without it, everything works the same.
+
 ## Uninstall
 
 ```bash

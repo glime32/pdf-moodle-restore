@@ -40,6 +40,10 @@ Puis, **la première fois seulement** : `chrome://extensions` → Mode développ
 systemctl --user status pdf-moodle-restore-maj.timer
 ```
 
+## Journal
+
+L'extension garde un petit journal local (session déjà ouverte ou non, onglet CAS ouvert, durée, erreurs) pour comprendre une connexion ratée. Ni adresse, ni identifiant, ni titre de page, et rien ne sort du navigateur. Si un hôte natif `com.glime.journaux` est installé, les lignes vont dans un fichier au lieu du stockage de l'extension ; sans lui, tout marche pareil.
+
 ## Désinstaller
 
 ```bash
