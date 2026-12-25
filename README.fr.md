@@ -20,7 +20,7 @@ Au démarrage, si des PDF Moodle sont ouverts et que tu n'es plus connecté (et 
 2. Bitwarden remplit l'identifiant et le mot de passe, l'extension clique sur « Se connecter » ;
 3. dès que Moodle renvoie un PDF, elle ferme l'onglet CAS, **revient sur ton onglet** et recharge les PDF sur place.
 
-**Aucun mot de passe n'est stocké par l'extension** : c'est Bitwarden qui remplit. Garde-fous : un essai de connexion max toutes les 30 s (pas de spam si le mot de passe est faux), abandon au bout de 2 minutes, et la page CAS est rechargée si le Wi-Fi n'était pas encore prêt au démarrage.
+**Aucun mot de passe n'est stocké par l'extension** : c'est Bitwarden qui remplit. Garde-fous : un essai de connexion max toutes les 30 s (pas de spam si le mot de passe est faux), rien n'est envoyé si tu tapes toi-même ou si CAS affiche une erreur, abandon au bout de 2 minutes, et la page CAS est rechargée si le Wi-Fi n'était pas encore prêt au démarrage.
 
 ## Installation
 

@@ -20,7 +20,7 @@ When the browser starts, if Moodle PDFs are open and you're logged out (and the 
 2. your password manager (Bitwarden) fills in the credentials and the extension clicks *Se connecter*;
 3. as soon as Moodle serves a PDF again, it closes the CAS tab, **brings you back to your tab** and reloads every PDF in place.
 
-**No password is stored by the extension** — the password manager does the filling. Safety nets: one login attempt per 30 s max (no spamming with a wrong password), gives up after 2 minutes, retries the CAS page if Wi-Fi wasn't ready yet at boot.
+**No password is stored by the extension** — the password manager does the filling. Safety nets: one login attempt per 30 s max (no spamming with a wrong password), nothing is sent while you type yourself or when CAS shows an error, gives up after 2 minutes, retries the CAS page if Wi-Fi wasn't ready yet at boot.
 
 ## Install
 
