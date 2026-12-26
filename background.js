@@ -182,9 +182,13 @@ async function majDispo() {
   }
 }
 
+// AutoSkip sait si un lecteur d'épisode est ouvert, lu ou en pause ; il répond oui ou non. Absent : on n'attend pas.
+const AUTOSKIP = "ioappboflhehapjnmelbjjnefpglopec";
+const lecteurOuvert = () => chrome.runtime.sendMessage(AUTOSKIP, "lecteur ouvert ?").catch(() => false);
+
 async function verifierMaj() {
   if (lance && !fini) return; // pas pendant une connexion
-  if (await majDispo()) chrome.runtime.reload();
+  if (await majDispo() && (await lecteurOuvert()) !== true) chrome.runtime.reload();
 }
 
 chrome.runtime.onInstalled.addListener(() => {
