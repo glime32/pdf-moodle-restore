@@ -24,6 +24,8 @@ When the browser starts, if Moodle PDFs are open and you're logged out (and the 
 
 ## Install
 
+**Download:** [latest release](https://github.com/glime32/pdf-moodle-restore/releases/latest), ready to use.
+
 ```bash
 curl -fsSL https://raw.githubusercontent.com/glime32/pdf-moodle-restore/main/install.sh | bash
 ```

@@ -24,6 +24,8 @@ Au démarrage, si des PDF Moodle sont ouverts et que tu n'es plus connecté (et 
 
 ## Installation
 
+**Télécharger :** [dernière version](https://github.com/glime32/pdf-moodle-restore/releases/latest), prêt à servir.
+
 ```bash
 curl -fsSL https://raw.githubusercontent.com/glime32/pdf-moodle-restore/main/install.sh | bash
 ```
